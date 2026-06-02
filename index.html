@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>출판사 AI 유통 OS — 내 책, 내가 통제한다</title>
+  <meta name="description" content="카탈로그를 업로드하면 AI가 메타데이터를 완성하고, 교보·예스24·아마존 KDP까지 한 번에 유통합니다. 30분 무료 데모를 신청하세요." />
+
+  <!-- GA4 — 실제 Measurement ID로 교체 필요 -->
+  <!-- Replace GA4_MEASUREMENT_ID with your actual G-XXXXXXXX -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=GA4_MEASUREMENT_ID"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'GA4_MEASUREMENT_ID');
+
+    // UTM 파라미터 파싱
+    const _utm = Object.fromEntries(new URLSearchParams(window.location.search));
+
+    // 커스텀 이벤트 헬퍼
+    function track(name, params) {
+      gtag('event', name, Object.assign({}, params, {
+        utm_source: _utm.utm_source || 'direct',
+        utm_medium: _utm.utm_medium || '',
+        utm_campaign: _utm.utm_campaign || '',
+        utm_content: _utm.utm_content || ''
+      }));
+    }
+
+    // Scroll depth 추적
+    var _scrollFired = {};
+    window.addEventListener('scroll', function() {
+      var pct = Math.round((window.scrollY + window.innerHeight) / document.body.scrollHeight * 100);
+      [50, 100].forEach(function(d) {
+        if (pct >= d && !_scrollFired[d]) {
+          _scrollFired[d] = true;
+          track('scroll_depth_' + d);
+        }
+      });
+    });
+
+    // Tally 폼 제출 감지
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'tally-form-submit') {
+        track('form_submit');
+      }
+    });
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f14;
+      --surface:   #161921;
+      --border:    #232733;
+      --text:      #f0f2f7;
+      --muted:     #8b93a8;
+      --accent:    #4f7cff;
+      --accent-h:  #3a66e8;
+      --green:     #22c87a;
+      --radius:    12px;
+      --max:       1100px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Layout ── */
+    .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+    section { padding: 96px 0; }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13,15,20,0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+    }
+    nav .container { display: flex; align-items: center; justify-content: space-between; }
+    .nav-logo { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .nav-logo span { color: var(--accent); }
+    .nav-cta {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.18s;
+    }
+    .nav-cta:hover { background: var(--accent-h); }
+
+    /* ── Hero ── */
+    #hero {
+      padding: 120px 0 96px;
+      text-align: center;
+      background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(79,124,255,0.15) 0%, transparent 70%);
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(79,124,255,0.12);
+      border: 1px solid rgba(79,124,255,0.3);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 32px;
+    }
+    .hero-badge::before { content: ''; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    h1 {
+      font-size: clamp(40px, 6vw, 68px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      margin-bottom: 24px;
+    }
+    h1 .hl { color: var(--accent); }
+
+    .hero-sub {
+      font-size: clamp(17px, 2vw, 20px);
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 auto 40px;
+      line-height: 1.7;
+    }
+
+    .hero-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+    .btn-primary {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 16px 36px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.18s, transform 0.12s;
+    }
+    .btn-primary:hover { background: var(--accent-h); transform: translateY(-1px); }
+
+    .btn-note { font-size: 13px; color: var(--muted); }
+
+    .hero-mockup {
+      margin-top: 72px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      max-width: 860px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .mockup-bar {
+      background: #1e2130;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mockup-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .mockup-dot:nth-child(1) { background: #ff5f57; }
+    .mockup-dot:nth-child(2) { background: #ffbd2e; }
+    .mockup-dot:nth-child(3) { background: #28c840; }
+    .mockup-url {
+      flex: 1;
+      margin: 0 12px;
+      background: var(--border);
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .mockup-body { padding: 24px; }
+    .mockup-flow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .mockup-step {
+      background: #1a1e2e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 20px;
+      font-size: 13px;
+      text-align: center;
+      min-width: 130px;
+    }
+    .mockup-step .icon { font-size: 22px; display: block; margin-bottom: 6px; }
+    .mockup-step .label { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .mockup-arrow { color: var(--accent); font-size: 18px; }
+    .mockup-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .metric-card {
+      background: #1a1e2e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .metric-card .val { font-size: 22px; font-weight: 700; color: var(--green); }
+    .metric-card .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Pain ── */
+    #pain { background: var(--surface); }
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    h2 {
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+    .section-sub {
+      font-size: 17px;
+      color: var(--muted);
+      margin-bottom: 56px;
+      max-width: 560px;
+    }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--accent); }
+    .card-icon { font-size: 28px; margin-bottom: 14px; }
+    .card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.01em; }
+    .card p { font-size: 14px; color: var(--muted); line-height: 1.65; }
+
+    /* ── How ── */
+    #how .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 56px; }
+    .step {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 28px 28px;
+    }
+    .step-num {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .step h3 { font-size: 19px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.02em; }
+    .step p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+    .step-stat {
+      display: inline-block;
+      margin-top: 16px;
+      background: rgba(79,124,255,0.1);
+      border: 1px solid rgba(79,124,255,0.25);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ── Dashboard ── */
+    #dashboard { background: var(--surface); }
+    .dash-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 56px; }
+    .dash-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+    .dash-card .dc-icon { font-size: 26px; margin-bottom: 14px; }
+    .dash-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .dash-card p { font-size: 14px; color: var(--muted); line-height: 1.65; }
+
+    /* ── Proof ── */
+    #proof { text-align: center; }
+    .proof-banner {
+      background: linear-gradient(135deg, rgba(79,124,255,0.08) 0%, rgba(34,200,122,0.06) 100%);
+      border: 1px solid rgba(79,124,255,0.2);
+      border-radius: 16px;
+      padding: 56px 40px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .proof-banner h3 { font-size: 24px; font-weight: 800; margin-bottom: 12px; }
+    .proof-banner p { color: var(--muted); margin-bottom: 28px; font-size: 16px; line-height: 1.7; }
+    .proof-tag {
+      display: inline-block;
+      background: rgba(34,200,122,0.12);
+      border: 1px solid rgba(34,200,122,0.3);
+      color: var(--green);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 24px;
+    }
+
+    /* ── Form CTA ── */
+    #form-cta {
+      background: linear-gradient(180deg, var(--bg) 0%, #0a0c12 100%);
+      text-align: center;
+    }
+    #form-cta h2 { margin-bottom: 12px; }
+    #form-cta .section-sub { margin: 0 auto 48px; }
+
+    .form-wrapper {
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px;
+      overflow: hidden;
+    }
+    /* Tally.so iframe embed */
+    .form-wrapper iframe {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      min-height: 560px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+    }
+    footer .container { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+    .footer-brand { font-size: 15px; font-weight: 700; }
+    .footer-brand span { color: var(--accent); }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { color: var(--muted); font-size: 13px; text-decoration: none; transition: color 0.15s; }
+    .footer-links a:hover { color: var(--text); }
+    .footer-copy { color: var(--muted); font-size: 12px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      section { padding: 64px 0; }
+      #hero { padding: 80px 0 64px; }
+      .mockup-flow { gap: 8px; }
+      .mockup-arrow { display: none; }
+      .mockup-metrics { grid-template-columns: repeat(3, 1fr); }
+      footer .container { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="container">
+    <div class="nav-logo">publish<span>AI</span></div>
+    <a href="#form-cta" class="nav-cta" id="nav-cta" onclick="track('hero_cta_click',{section:'nav'})">데모 신청</a>
+  </div>
+</nav>
+
+<!-- ── Section 1: Hero ── -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-badge">파일럿 파트너 모집 중</div>
+
+    <h1>내 책,<br>내가 <span class="hl">통제한다.</span></h1>
+
+    <p class="hero-sub">
+      채널·가격·메타데이터를 플랫폼이 아닌 출판사가 결정하는 유통 OS.<br>
+      교보를 포함한 모든 채널을 클릭 하나로 직접 운영하세요.
+    </p>
+
+    <div class="hero-actions">
+      <a href="#form-cta" class="btn-primary" id="hero-cta" onclick="track('hero_cta_click',{section:'hero'})">
+        데모 신청하기
+      </a>
+      <span class="btn-note">무료 · 30분 · 귀사 카탈로그 기준으로 시연</span>
+    </div>
+
+    <!-- Product mockup -->
+    <div class="hero-mockup">
+      <div class="mockup-bar">
+        <div class="mockup-dot"></div>
+        <div class="mockup-dot"></div>
+        <div class="mockup-dot"></div>
+        <div class="mockup-url">publishai.kr — 카탈로그 대시보드</div>
+      </div>
+      <div class="mockup-body">
+        <div class="mockup-flow">
+          <div class="mockup-step">
+            <span class="icon">📂</span>
+            카탈로그 업로드
+            <div class="label">ONIX · 엑셀 · EPUB</div>
+          </div>
+          <div class="mockup-arrow">→</div>
+          <div class="mockup-step">
+            <span class="icon">🤖</span>
+            AI 메타데이터
+            <div class="label">초안 생성 → 편집자 승인</div>
+          </div>
+          <div class="mockup-arrow">→</div>
+          <div class="mockup-step">
+            <span class="icon">🚀</span>
+            전 채널 배포
+            <div class="label">교보 · 예스24 · KDP</div>
+          </div>
+          <div class="mockup-arrow">→</div>
+          <div class="mockup-step">
+            <span class="icon">📊</span>
+            통합 대시보드
+            <div class="label">일 단위 매출 집계</div>
+          </div>
+        </div>
+        <div class="mockup-metrics">
+          <div class="metric-card">
+            <div class="val">92%</div>
+            <div class="lbl">등록 시간 단축 목표</div>
+          </div>
+          <div class="metric-card">
+            <div class="val">4개+</div>
+            <div class="lbl">채널 동시 배포</div>
+          </div>
+          <div class="metric-card">
+            <div class="val">1일</div>
+            <div class="lbl">온보딩 목표 시간</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Section 2: Pain ── -->
+<section id="pain">
+  <div class="container">
+    <div class="section-label">Problem</div>
+    <h2>출판사 유통팀이<br>매일 겪는 일</h2>
+    <p class="section-sub">반복되는 수작업, 분산된 채널, 보이지 않는 매출. 이 세 가지가 편집팀의 시간을 잡아먹습니다.</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">📋</div>
+        <h3>신간 1권 등록에 2~4시간</h3>
+        <p>교보·예스24·리디·아마존 각각 다른 양식, 다른 로그인, 다른 담당자. 신간 100권이면 며칠이 걸립니다.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔌</div>
+        <h3>채널 1개 추가에 개발 2주</h3>
+        <p>새 채널 진입하려면 어댑터 개발·심사·테스트. 그사이 경쟁사는 먼저 팔고 있습니다.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📉</div>
+        <h3>월말 매출 취합에 하루</h3>
+        <p>채널별 정산서를 엑셀에 붙여넣기. 지금 이 순간 베스트셀러가 어디서 팔리는지 알 수 없습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Section 3: How it works ── -->
+<section id="how">
+  <div class="container">
+    <div class="section-label">How it works</div>
+    <h2>AI가 초안을 만든다,<br>편집자가 승인한다.</h2>
+    <p class="section-sub">3단계로 신간 등록부터 전 채널 배포까지 완료됩니다.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">STEP 01</div>
+        <h3>카탈로그 업로드</h3>
+        <p>ONIX 3.0, 엑셀, EPUB 모두 지원합니다. 기존 파일 그대로 드래그 앤 드롭으로 올리세요.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">STEP 02</div>
+        <h3>AI 메타데이터 자동 완성</h3>
+        <p>장르·키워드·요약·독자 타겟·채널별 설명문을 AI가 생성합니다. 편집자가 검토하고 한 클릭으로 승인.</p>
+        <span class="step-stat">2~4시간 → 10분 목표 (파일럿 실측 예정)</span>
+      </div>
+      <div class="step">
+        <div class="step-num">STEP 03</div>
+        <h3>전 채널 동시 배포</h3>
+        <p>교보문고·예스24·리디·아마존 KDP·자사몰에 한 번에 송출. 이후 채널별 매출은 하나의 대시보드에서.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Section 4: Dashboard ── -->
+<section id="dashboard">
+  <div class="container">
+    <div class="section-label">Visibility</div>
+    <h2>어디서 얼마나 팔렸는지,<br>채널 관계없이 한눈에.</h2>
+    <p class="section-sub">채널별 리포트를 엑셀로 취합하는 월말 작업은 끝납니다.</p>
+
+    <div class="dash-features">
+      <div class="dash-card">
+        <div class="dc-icon">📅</div>
+        <h3>일 단위 매출 집계</h3>
+        <p>교보·예스24·아마존·자사몰 매출이 하나의 화면에. 어제 얼마 팔렸는지, 오늘 아침 바로 확인하세요.</p>
+      </div>
+      <div class="dash-card">
+        <div class="dc-icon">🔍</div>
+        <h3>채널별 발견성 분석</h3>
+        <p>어떤 키워드로 독자가 내 책을 찾는지, 어떤 채널에서 노출이 약한지 AI가 알려줍니다.</p>
+      </div>
+      <div class="dash-card">
+        <div class="dc-icon">📌</div>
+        <h3>의사결정자를 위한 요약</h3>
+        <p>대표·편집장이 30초 안에 파악할 수 있는 주간 요약 리포트. 상세 데이터는 언제든 드릴다운.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Section 5: Proof (Placeholder) ── -->
+<section id="proof">
+  <div class="container">
+    <div class="proof-banner">
+      <div class="proof-tag">파일럿 모집 중</div>
+      <h3>출판사들과 함께 만들고 있습니다</h3>
+      <p>
+        귀사 카탈로그 기준으로 4주 무료 파일럿을 제안드립니다.<br>
+        실측 데이터와 사용 경험을 함께 만들어 갈 초기 파트너를 찾고 있습니다.
+      </p>
+      <a href="#form-cta" class="btn-primary" onclick="track('hero_cta_click',{section:'proof'})">파일럿 신청하기 →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Section 6: Form CTA ── -->
+<section id="form-cta">
+  <div class="container">
+    <div class="section-label">Demo Request</div>
+    <h2>지금 데모를 신청하세요</h2>
+    <p class="section-sub">
+      귀사 카탈로그 기준으로 30분 무료 시연해 드립니다.<br>
+      영업일 기준 24시간 내 연락드립니다.
+    </p>
+
+    <div class="form-wrapper" id="form-section">
+      <!--
+        Tally.so 폼 embed:
+        1. tally.so에서 폼 생성 후 "Share" → "Embed" → iframe 코드 복사
+        2. 아래 TALLY_FORM_ID를 실제 폼 ID로 교체
+        예시: src="https://tally.so/embed/wgzBkQ?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
+      -->
+      <iframe
+        id="tally-iframe"
+        src="https://tally.so/embed/TALLY_FORM_ID?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1&utm_source=__UTM_SOURCE__&utm_medium=__UTM_MEDIUM__&utm_campaign=__UTM_CAMPAIGN__"
+        title="데모 신청 폼"
+        loading="lazy"
+        onload="track('form_start')"
+      ></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="container">
+    <div class="footer-brand">publish<span>AI</span></div>
+    <div class="footer-links">
+      <a href="/privacy">개인정보처리방침</a>
+      <a href="/terms">이용약관</a>
+      <a href="mailto:sndlabs25@gmail.com">문의하기</a>
+    </div>
+    <div class="footer-copy">© 2026 PublishAI. All rights reserved.</div>
+  </div>
+</footer>
+
+<script>
+  // Tally iframe에 UTM 파라미터 주입
+  (function() {
+    var iframe = document.getElementById('tally-iframe');
+    if (!iframe) return;
+    var src = iframe.src
+      .replace('__UTM_SOURCE__', encodeURIComponent(_utm.utm_source || ''))
+      .replace('__UTM_MEDIUM__', encodeURIComponent(_utm.utm_medium || ''))
+      .replace('__UTM_CAMPAIGN__', encodeURIComponent(_utm.utm_campaign || ''));
+    iframe.src = src;
+  })();
+</script>
+
+</body>
+</html>
